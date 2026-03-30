@@ -102,11 +102,18 @@ public class ParaphrasePlugin : Plugin<Project> {
       )
       .apply {
         javaSources.addGeneratedSourceDirectory(this, GenerateFormattedResources::outputDirectory)
+        resSources.addGeneratedSourceDirectory(
+          this,
+          GenerateFormattedResources::resourceOutputDirectory,
+        )
         configure { task ->
           task.description = "Generates type-safe formatters for $name string resources"
           task.namespace.set(namespace)
-          task.resourceDirectories.from(resSources.all)
+          task.resourceDirectories.from(resSources.static)
           task.outputDirectory.set(layout.buildDirectory.dir("generated/source/paraphrase/$name"))
+          task.resourceOutputDirectory.set(
+            layout.buildDirectory.dir("generated/paraphrase-res/$name")
+          )
         }
       }
   }

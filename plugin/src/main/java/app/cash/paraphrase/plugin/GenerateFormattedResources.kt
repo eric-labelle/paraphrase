@@ -45,9 +45,12 @@ internal abstract class GenerateFormattedResources @Inject constructor() : Defau
 
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
+  @get:OutputDirectory abstract val resourceOutputDirectory: DirectoryProperty
+
   @TaskAction
   fun generateFormattedStringResources() {
     outputDirectory.get().asFile.deleteRecursively()
+    resourceOutputDirectory.get().asFile.deleteRecursively()
 
     // Extract the 'values'-style directories from each resource directory.
     val valuesFolders =
@@ -103,6 +106,7 @@ internal abstract class GenerateFormattedResources @Inject constructor() : Defau
 
     if (mergedResources.isNotEmpty()) {
       writeResources(namespace.get(), mergedResources).writeTo(outputDirectory.get().asFile)
+      writeKeepFile(mergedResources, resourceOutputDirectory.get().asFile)
     }
 
     // TODO Fail on errors which make it this far.

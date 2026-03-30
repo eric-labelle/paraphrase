@@ -20,14 +20,88 @@ import app.cash.paraphrase.plugin.model.MergedResource.Deprecation
 import app.cash.paraphrase.plugin.model.ResourceName
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
+import assertk.assertions.isTrue
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.TypeSpec
+import java.io.File
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class ResourceWriterTest {
+
+  @get:Rule val tempFolder = TemporaryFolder()
+
+  @Test
+  fun writeKeepFileCreatesSingleResource() {
+    val outputDir = tempFolder.newFolder("res")
+    val resources =
+      listOf(
+        MergedResource(
+          name = ResourceName("hello"),
+          description = null,
+          visibility = MergedResource.Visibility.Public,
+          arguments = listOf(MergedResource.Argument("key", "name", String::class)),
+          deprecation = Deprecation.None,
+          hasContiguousNumberedTokens = false,
+          parsingErrors = emptyList(),
+        )
+      )
+
+    writeKeepFile(resources, outputDir)
+
+    val keepFile = File(outputDir, "raw/paraphrase_keep.xml")
+    assertThat(keepFile.exists()).isTrue()
+    assertThat(keepFile.readText())
+      .isEqualTo(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/hello" />
+"""
+      )
+  }
+
+  @Test
+  fun writeKeepFileCreatesMultipleResources() {
+    val outputDir = tempFolder.newFolder("res")
+    val resources =
+      listOf(
+        MergedResource(
+          name = ResourceName("hello"),
+          description = null,
+          visibility = MergedResource.Visibility.Public,
+          arguments = listOf(MergedResource.Argument("key", "name", String::class)),
+          deprecation = Deprecation.None,
+          hasContiguousNumberedTokens = false,
+          parsingErrors = emptyList(),
+        ),
+        MergedResource(
+          name = ResourceName("goodbye"),
+          description = null,
+          visibility = MergedResource.Visibility.Public,
+          arguments = emptyList(),
+          deprecation = Deprecation.None,
+          hasContiguousNumberedTokens = false,
+          parsingErrors = emptyList(),
+        ),
+      )
+
+    writeKeepFile(resources, outputDir)
+
+    val keepFile = File(outputDir, "raw/paraphrase_keep.xml")
+    assertThat(keepFile.exists()).isTrue()
+    assertThat(keepFile.readText())
+      .isEqualTo(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/hello,@string/goodbye" />
+"""
+      )
+  }
 
   @Test
   fun publicResourceGetsPublicFunction() {

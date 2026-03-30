@@ -34,6 +34,7 @@ import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.asClassName
 import com.squareup.kotlinpoet.buildCodeBlock
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -42,6 +43,20 @@ import java.time.OffsetTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.time.Duration
+
+/** Writes a keep file to prevent resource shrinking from removing referenced string resources. */
+internal fun writeKeepFile(mergedResources: List<MergedResource>, outputDir: File) {
+  val rawDir = File(outputDir, "raw")
+  rawDir.mkdirs()
+  val keepFile = File(rawDir, "paraphrase_keep.xml")
+  val keepList = mergedResources.joinToString(",") { "@string/${it.name.value}" }
+  keepFile.writeText(
+    """<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="$keepList" />
+"""
+  )
+}
 
 /** Writes the given tokenized resources to a Kotlin source file. */
 internal fun writeResources(packageName: String, mergedResources: List<MergedResource>): FileSpec {
